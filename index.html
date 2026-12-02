@@ -30,10 +30,11 @@
   textarea{min-height:64px;resize:vertical}
   .row{display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap}
   .editor{display:grid;grid-template-columns:240px 1fr;gap:16px;align-items:start}
-  @media(max-width:760px){.editor{grid-template-columns:1fr}}
   .palette{position:sticky;top:12px}
-  .pal{background:#fff;border:1px solid var(--border);border-radius:10px;padding:12px 14px;margin:8px 0;cursor:grab;box-shadow:0 1px 2px rgba(0,0,0,.05);user-select:none}
+  .pal{display:block;width:100%;text-align:left;color:inherit;font:inherit;background:#fff;border:1px solid var(--border);border-radius:10px;padding:12px 14px;margin:8px 0;cursor:pointer;box-shadow:0 1px 2px rgba(0,0,0,.05);user-select:none}
+  .pal[draggable=true]{cursor:grab}
   .pal:hover{border-color:var(--brand)}
+  .pal span{display:block}
   .pal .ic{font-size:20px}
   .pal .nm{font-weight:600;font-size:14px}
   .pal .ds{font-size:12px;color:var(--muted)}
@@ -55,6 +56,7 @@
   .quiz .opt-row input{margin:0}
   .cert{border:3px solid var(--ok);border-radius:14px;padding:24px;text-align:center;background:#f0fdf4;margin-top:16px}
   .cert .big{font-size:26px;font-weight:800;color:#166534}
+  .cert .cert-download{margin-top:12px}
   .code{font-family:Consolas,monospace;background:#0f172a;color:#e2e8f0;border-radius:10px;padding:14px;font-size:13px;white-space:pre-wrap;overflow:auto}
   .note{background:#eff6ff;border-left:4px solid var(--brand);border-radius:8px;padding:10px 14px;font-size:13.5px;margin:10px 0}
   .warnbox{background:#fff7ed;border-left:4px solid var(--warn);border-radius:8px;padding:10px 14px;font-size:13.5px;margin:10px 0}
@@ -62,6 +64,17 @@
   .metric .num{font-size:24px;font-weight:800;color:var(--brand)}
   .metric .lbl{font-size:12px;color:var(--muted)}
   .metrics{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0}
+  @media(max-width:760px){
+    .editor{grid-template-columns:minmax(0,1fr)}
+    .palette{position:static}
+  }
+  @media(pointer:coarse){
+    .tabs button,.btn,.block .hdr button{min-height:44px}
+    .block .hdr button,.opt .btn{min-width:44px}
+    .block .hdr .grab{display:none}
+    input[type=text],textarea{font-size:16px}
+    .opt input[type=text]{min-width:0}
+  }
 </style>
 </head>
 <body>
@@ -81,7 +94,7 @@
 <section id="editorView">
   <div class="card">
     <h2>Конструктор чек-листа</h2>
-    <p class="muted">Перетащите блоки из палитры на холст (или кликните по блоку, чтобы добавить). Блоки можно переставлять мышью или кнопками ↑/↓.</p>
+    <p class="muted">Нажмите на блок в палитре, чтобы добавить его. Порядок меняют кнопки ↑ и ↓. Мышью блоки также можно перетаскивать.</p>
     <div style="margin:10px 0">
       <label style="font-weight:600;font-size:14px">Название чек-листа</label>
       <input type="text" id="title" placeholder="Например: Кибергигиена для новичков" oninput="state.title=this.value;renderJson()">
@@ -89,15 +102,15 @@
     <div class="editor">
       <div class="palette">
         <h3 style="margin-top:0">Блоки</h3>
-        <div class="pal" draggable="true" data-type="text" onclick="addBlock('text')" ondragstart="dragPalette(event,'text')">
-          <div class="ic">📝</div><div class="nm">Текст</div><div class="ds">Абзац с текстом</div>
-        </div>
-        <div class="pal" draggable="true" data-type="image" onclick="addBlock('image')" ondragstart="dragPalette(event,'image')">
-          <div class="ic">🖼</div><div class="nm">Картинка</div><div class="ds">Изображение по ссылке</div>
-        </div>
-        <div class="pal" draggable="true" data-type="question" onclick="addBlock('question')" ondragstart="dragPalette(event,'question')">
-          <div class="ic">❓</div><div class="nm">Вопрос</div><div class="ds">Вопрос с вариантами ответа</div>
-        </div>
+        <button type="button" class="pal" data-type="text" onclick="addBlock('text')" ondragstart="dragPalette(event,'text')">
+          <span class="ic" aria-hidden="true">📝</span><span class="nm">Текст</span><span class="ds">Абзац с текстом</span>
+        </button>
+        <button type="button" class="pal" data-type="image" onclick="addBlock('image')" ondragstart="dragPalette(event,'image')">
+          <span class="ic" aria-hidden="true">🖼</span><span class="nm">Картинка</span><span class="ds">Изображение по ссылке</span>
+        </button>
+        <button type="button" class="pal" data-type="question" onclick="addBlock('question')" ondragstart="dragPalette(event,'question')">
+          <span class="ic" aria-hidden="true">❓</span><span class="nm">Вопрос</span><span class="ds">Вопрос с вариантами ответа</span>
+        </button>
         <div style="margin-top:14px">
           <button class="btn primary small" onclick="saveDraft()">💾 Сохранить</button>
           <button class="btn purple small" onclick="publish()">🚀 Опубликовать</button>
@@ -146,7 +159,7 @@
       <div class="metric"><div class="num" id="mChars">0</div><div class="lbl">символов JSON</div></div>
     </div>
     <h3>Текущая структура</h3>
-    <div class="code" id="jsonView"></div>
+    <div class="code" id="jsonPreview"></div>
     <h3>Описание полей</h3>
     <div class="code" id="schemaDoc"></div>
   </div>
@@ -160,6 +173,9 @@
 
 const DRAFT_KEY = "cybercheck_draft_v1";
 const PUB_KEY = "cybercheck_published_v1";
+const mouseDrag = !matchMedia("(pointer: coarse)").matches;
+
+document.querySelectorAll(".pal").forEach(button => { button.draggable = mouseDrag; });
 
 let state = { title: "", blocks: [] };
 let published = null;
@@ -188,13 +204,19 @@ function demoState(){
       {type:"question", question:"Какой пароль надёжнее?", options:["123456","qwerty","Сr4fty!P@ss_2026","password"], correct:2},
       {type:"question", question:"Что делать с письмом от «банка», которое просит срочно перейти по ссылке и ввести данные карты?", options:["Перейти и ввести данные","Проверить отправителя и не переходить по ссылке","Ответить с номером карты"], correct:1},
       {type:"text", content:"Отлично! Помните: не открывайте подозрительные ссылки, используйте уникальные пароли и двухфакторную аутентификацию."}
-    ]
+    ].map(block => ({id:uid(), ...block}))
   };
 }
 
 /* ---------- хранилище ---------- */
 function loadDraft(){
-  try{ const d = JSON.parse(localStorage.getItem(DRAFT_KEY)); if(d && d.blocks) state = d; }catch(e){}
+  try{
+    const draft = JSON.parse(localStorage.getItem(DRAFT_KEY));
+    if(Array.isArray(draft?.blocks)){
+      draft.blocks = draft.blocks.map(block => block.id ? block : {...block, id:uid()});
+      state = draft;
+    }
+  }catch(e){}
 }
 function saveDraft(){
   try{ localStorage.setItem(DRAFT_KEY, JSON.stringify(state)); document.getElementById("saveInfo").textContent = "✅ Сохранено " + new Date().toLocaleTimeString(); }catch(e){ document.getElementById("saveInfo").textContent = "⚠️ Хранилище недоступно"; }
@@ -265,6 +287,15 @@ function updateField(id, field, value){
   if(field === "content" || field === "question" || field === "src" || field === "alt") b[field] = value;
   renderJson();
 }
+function updateImagePreview(input){
+  const block = input.closest(".block");
+  const preview = block.querySelector(".preview-img");
+  const src = safeImageSrc(input.value);
+  if(src) preview.src = src;
+  else preview.removeAttribute("src");
+  preview.hidden = !src;
+  block.querySelector(".warnbox").hidden = !input.value.trim() || Boolean(src);
+}
 function updateOption(id, idx, value){
   const b = state.blocks.find(x => x.id === id);
   if(!b) return;
@@ -294,14 +325,14 @@ function renderEditor(){
   document.getElementById("title").value = state.title;
   const c = document.getElementById("canvas");
   if(!state.blocks.length){
-    c.innerHTML = '<div class="muted" style="padding:30px;text-align:center">Холст пуст. Перетащите сюда блоки из палитры слева.</div>';
+    c.innerHTML = '<div class="muted" style="padding:30px;text-align:center">Холст пуст. Нажмите на нужный блок в палитре.</div>';
     return;
   }
   c.innerHTML = state.blocks.map(b => blockHTML(b)).join("");
 }
 function blockHTML(b){
   if(b.type === "text"){
-    return `<div class="block b-text" data-id="${b.id}" draggable="true" ondragstart="dragBlock(event,'${b.id}')">
+    return `<div class="block b-text" data-id="${b.id}" draggable="${mouseDrag}" ondragstart="dragBlock(event,'${b.id}')">
       <div class="hdr"><span class="grab">⠿</span><span class="tag">Текст</span><span class="spacer"></span>
         <button onclick="moveBlock('${b.id}',-1)" title="вверх">↑</button>
         <button onclick="moveBlock('${b.id}',1)" title="вниз">↓</button>
@@ -312,14 +343,15 @@ function blockHTML(b){
   }
   if(b.type === "image"){
     const ok = safeImageSrc(b.src);
-    return `<div class="block b-image" data-id="${b.id}" draggable="true" ondragstart="dragBlock(event,'${b.id}')">
+    return `<div class="block b-image" data-id="${b.id}" draggable="${mouseDrag}" ondragstart="dragBlock(event,'${b.id}')">
       <div class="hdr"><span class="grab">⠿</span><span class="tag">Картинка</span><span class="spacer"></span>
         <button onclick="moveBlock('${b.id}',-1)">↑</button>
         <button onclick="moveBlock('${b.id}',1)">↓</button>
         <button onclick="delBlock('${b.id}')">✕</button></div>
-      <input type="text" placeholder="https://… или data:image/…" value="${esc(b.src)}" oninput="updateField('${b.id}','src',this.value);this.closest('.block').querySelector('.preview-img').src=safeImageSrc(this.value)||''">
+      <input type="text" placeholder="https://… или data:image/…" value="${esc(b.src)}" oninput="updateField('${b.id}','src',this.value);updateImagePreview(this)">
       <input type="text" placeholder="Подпись (alt)" value="${esc(b.alt)}" oninput="updateField('${b.id}','alt',this.value)" style="margin-top:6px">
-      ${ok ? `<img class="preview-img" src="${ok}" alt="">` : '<div class="warnbox" style="margin-top:6px">Недопустимая ссылка (разрешены только https:// и data:image/…)</div>'}
+      <img class="preview-img" alt="" ${ok ? `src="${esc(ok)}"` : "hidden"}>
+      <div class="warnbox" ${ok || !b.src?.trim() ? "hidden" : ""}>Недопустимая ссылка (разрешены только https:// и data:image/…)</div>
     </div>`;
   }
   if(b.type === "question"){
@@ -329,7 +361,7 @@ function blockHTML(b){
         <input type="text" placeholder="Вариант ${i+1}" value="${esc(o)}" oninput="updateOption('${b.id}',${i},this.value)">
         <button class="btn small danger" onclick="delOption('${b.id}',${i})">✕</button>
       </div>`).join("");
-    return `<div class="block b-question" data-id="${b.id}" draggable="true" ondragstart="dragBlock(event,'${b.id}')">
+    return `<div class="block b-question" data-id="${b.id}" draggable="${mouseDrag}" ondragstart="dragBlock(event,'${b.id}')">
       <div class="hdr"><span class="grab">⠿</span><span class="tag">Вопрос (отметьте правильный вариант)</span><span class="spacer"></span>
         <button onclick="moveBlock('${b.id}',-1)">↑</button>
         <button onclick="moveBlock('${b.id}',1)">↓</button>
@@ -359,7 +391,7 @@ function renderQuiz(){
     if(b.type === "text") return `<div class="qblock">${esc(b.content)}</div>`;
     if(b.type === "image"){
       const ok = safeImageSrc(b.src);
-      return ok ? `<div class="qblock"><img style="max-width:100%;border-radius:8px" src="${ok}" alt="${esc(b.alt)}"></div>` : "";
+      return ok ? `<div class="qblock"><img style="max-width:100%;border-radius:8px" src="${esc(ok)}" alt="${esc(b.alt)}"></div>` : "";
     }
     if(b.type === "question"){
       qnum++;
@@ -375,6 +407,18 @@ function renderQuiz(){
 }
 
 /* ---------- результат и сертификат ---------- */
+function downloadCertificate(certificate){
+  const file = new Blob([JSON.stringify(certificate, null, 2) + "\n"], {type:"application/json"});
+  const url = URL.createObjectURL(file);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "cybercheck-certificate.json";
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
 function submitQuiz(){
   const src = published || state;
   const qs = [...document.querySelectorAll('#quizBody .qblock[data-correct]')];
@@ -386,24 +430,36 @@ function submitQuiz(){
   });
   const total = qs.length;
   const pct = total ? Math.round(right/total*100) : 0;
-  const name = esc(document.getElementById("userName").value.trim() || "Участник");
-  const res = document.getElementById("quizResult");
+  const name = document.getElementById("userName").value.trim() || "Участник";
+  const title = src.title || "Кибергигиена";
   const grade = pct >= 80 ? "Отлично" : pct >= 50 ? "Хорошо" : "Стоит повторить";
+  const issuedAt = new Date();
+  const certificate = {
+    type: "cybercheck-certificate",
+    version: 1,
+    participant: name,
+    checklist: title,
+    result: {correct: right, total, percentage: pct, grade},
+    issuedAt: issuedAt.toISOString()
+  };
+  const res = document.getElementById("quizResult");
   res.innerHTML = `
     <div class="cert">
       <div class="big">🏆 Сертификат о прохождении</div>
       <div style="font-size:15px;margin:6px 0">Настоящим подтверждается, что</div>
-      <div style="font-size:22px;font-weight:700">${name}</div>
-      <div style="font-size:15px">прошёл(ла) чек-лист «${esc(src.title || "Кибергигиена")}»</div>
+      <div style="font-size:22px;font-weight:700">${esc(name)}</div>
+      <div style="font-size:15px">прошёл(ла) чек-лист «${esc(title)}»</div>
       <div style="font-size:18px;font-weight:700;margin:8px 0">Результат: ${right} из ${total} (${pct}%) — ${grade}</div>
-      <div class="muted">Дата: ${new Date().toLocaleDateString("ru-RU")}</div>
+      <div class="muted">Дата: ${issuedAt.toLocaleDateString("ru-RU")}</div>
+      <button type="button" class="btn primary cert-download">Скачать сертификат (JSON)</button>
     </div>`;
+  res.querySelector(".cert-download").addEventListener("click", () => downloadCertificate(certificate));
 }
 
 /* ---------- JSON ---------- */
 function renderJson(){
   const src = state;
-  document.getElementById("jsonView").textContent = JSON.stringify(src, null, 2);
+  document.getElementById("jsonPreview").textContent = JSON.stringify(src, null, 2);
   document.getElementById("mBlocks").textContent = src.blocks.length;
   document.getElementById("mQuestions").textContent = src.blocks.filter(b=>b.type==="question").length;
   document.getElementById("mChars").textContent = JSON.stringify(src).length;
